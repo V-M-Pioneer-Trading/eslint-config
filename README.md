@@ -17,7 +17,7 @@ No registry, no token, no git at install time.
 
 ```sh
 npm install --save-dev \
-  https://github.com/V-M-Pioneer-Trading/eslint-config/releases/download/v1.1.0/v-m-pioneer-trading-eslint-config-1.1.0.tgz \
+  https://github.com/V-M-Pioneer-Trading/eslint-config/releases/download/v1.2.0/v-m-pioneer-trading-eslint-config-1.2.0.tgz \
   eslint@^10.12.0 typescript-eslint@^8.71.0
 ```
 
@@ -108,6 +108,7 @@ disabled:
 | `**/dist/`, `**/build/` | build output |
 | `**/coverage/` | test coverage output |
 | `**/src/generated/` | tsoa's `routesDir` and spec `outputDirectory` in every repository that uses it |
+| `**/.claude/worktrees/` | heinzelwerk task worktrees: nested checkouts of the same repository |
 | `node_modules/` | ESLint's own default |
 
 A generated file anywhere else goes in `ignores` by exact path. There is
@@ -206,7 +207,7 @@ have learned about this one, which lives in **`devDependencies`**:
 One command, then commit `package.json` and `package-lock.json` together:
 
 ```sh
-npm install --save-dev https://github.com/V-M-Pioneer-Trading/eslint-config/releases/download/v1.1.0/v-m-pioneer-trading-eslint-config-1.1.0.tgz
+npm install --save-dev https://github.com/V-M-Pioneer-Trading/eslint-config/releases/download/v1.2.0/v-m-pioneer-trading-eslint-config-1.2.0.tgz
 ```
 
 Then `npm run lint` and fix what the new release reports in the same PR.
@@ -252,8 +253,8 @@ script, must pass.
 
 **Releasing.** Green on `main`, bump `version` in `package.json` (major for
 a new ESLint or typescript-eslint major, minor for any change that can report
-something new, patch otherwise), merge, push a matching tag (`git tag v1.1.0 && git push origin
-v1.1.0`). The release workflow refuses a tag that disagrees with
+something new, patch otherwise), merge, push a matching tag (`git tag v1.2.0 && git push origin
+v1.2.0`). The release workflow refuses a tag that disagrees with
 `package.json`, then a read-only `build` job typechecks, tests, packs, proves the tarball in a
 scratch consumer and uploads it as an artifact. A separate `publish` job,
 the only one with `contents: write`, runs no npm at all. It checks the tagged

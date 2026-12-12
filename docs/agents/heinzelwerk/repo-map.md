@@ -6,8 +6,8 @@ Verified against 4006cff 2026-10-29.
 - Version 1.1.0, no registry; GitHub Release tarball `v-m-pioneer-trading-eslint-config-<ver>.tgz`. `package.json:3`, `.github/workflows/release.yml:3-6`
 
 ## Layout
-- `index.js`: `base({tsconfigRootDir, files?, ignores?})` and default export. `index.js:88`, `index.js:185`
-- `index.js` also exports `TYPESCRIPT_FILES`, `JAVASCRIPT_FILES`, `DEFAULT_IGNORES` (dist/, build/, coverage/, src/generated/). `index.js:12`, `index.js:20`, `index.js:27-32`
+- `index.js`: `base({tsconfigRootDir, files?, ignores?})` and default export. `index.js:89`, `index.js:186`
+- `index.js` also exports `TYPESCRIPT_FILES`, `JAVASCRIPT_FILES`, `DEFAULT_IGNORES` (dist/, build/, coverage/, src/generated/, .claude/worktrees/). `index.js:12`, `index.js:20`, `index.js:27-33`
 - `react.js`: `react(options)` = base + react-hooks recommended on all JS/TS + react-refresh vite on jsx/tsx. `react.js:20`, `react.js:23-32`
 - `exports`: `.` -> index.js, "./react" -> react.js, `./package.json`. `package.json:22-26`
 - Shipped files: index.js, react.js, README.md, LICENSE (+ package.json). `package.json:27-32`
@@ -16,15 +16,15 @@ Verified against 4006cff 2026-10-29.
 - Docs: `README.md`, `CHANGELOG.md`, `LICENSE`, `CLAUDE.md`; nothing else outside `docs/agents/`. (verified 2026-10-29 at 4006cff: `git ls-files '*.md' ':!docs/agents'` → CHANGELOG.md, README.md; `CLAUDE.md` is added by this pull request)
 
 ## Rules in base
-- tseslint strictTypeChecked + stylisticTypeChecked. `index.js:110-111`
-- `consistent-type-imports` error. `index.js:118`
-- `no-unused-vars` ignores `^_` args and caught errors; no `varsIgnorePattern`. `index.js:131-134`
-- `reportUnusedDisableDirectives` and `reportUnusedInlineConfigs` error, so a now-needless `eslint-disable` fails lint. `index.js:97-107`
-- eslint-comments recommended + `require-description` + `no-use`. `index.js:159-181`
-- `.cjs` `no-require-imports` off; JS outside `files` gets `disableTypeChecked`; projectService on. `index.js:141-158`
+- tseslint strictTypeChecked + stylisticTypeChecked. `index.js:111-112`
+- `consistent-type-imports` error. `index.js:119`
+- `no-unused-vars` ignores `^_` args and caught errors; no `varsIgnorePattern`. `index.js:132-135`
+- `reportUnusedDisableDirectives` and `reportUnusedInlineConfigs` error, so a now-needless `eslint-disable` fails lint. `index.js:98-108`
+- eslint-comments recommended + `require-description` + `no-use`. `index.js:160-182`
+- `.cjs` `no-require-imports` off; JS outside `files` gets `disableTypeChecked`; projectService on. `index.js:142-159`
 
 ## Option checks (throw)
-- Missing `tsconfigRootDir`, negated `ignores` glob, empty `files`. `index.js:53-57`, `index.js:68-73`, `index.js:74-76`
+- Missing `tsconfigRootDir`, negated `ignores` glob, empty `files`. `index.js:54-58`, `index.js:69-74`, `index.js:75-77`
 
 ## Calls / called-by
 - Called by (release URL pin in devDependencies): agent-service, auth-service, automation-service, fleet-service, st-gateway, ts-introspection-client (base); command-interface (react). `../agent-service/package.json:34`, `../auth-service/package.json:32`, `../automation-service/package.json:31`, `../fleet-service/package.json:32`, `../st-gateway/package.json:26`, `../ts-introspection-client/package.json:35`, `../command-interface/package.json:25`, `../command-interface/eslint.config.mjs:1`
@@ -54,15 +54,15 @@ Verified against 4006cff 2026-10-29.
 - Trigger: tag `v*`. `.github/workflows/release.yml:13-14`
 - Job build (read-only token): tag == `package.json` version check, `npm ci --ignore-scripts`, typecheck, lint, test, `npm pack`, `check-consumer.sh`, artifact retention 1 day. `.github/workflows/release.yml:38-71`
 - Job publish (only `contents: write`, runs no npm): tag commit must be on main, tarball holds exactly 5 files each `cmp`-identical to the tag, then `gh release create --generate-notes`. `.github/workflows/release.yml:79`, `.github/workflows/release.yml:84-92`, `.github/workflows/release.yml:121`, `.github/workflows/release.yml:132`
-- Manual procedure and recovery. `README.md:253-263`, `README.md:265-270`
+- Manual procedure and recovery. `README.md:254-264`, `README.md:266-271`
 
 ## Traps
-- `v1.1.0` is hardcoded in `README.md:20`, `README.md:209`, example tag `README.md:255-256`.
-- Bump = `npm install --save-dev <new url>` in each of 7 consumers, commit `package.json` + lock together. `README.md:204-212`
-- New reportable rule = minor bump; consumers must then remove now-unused disables. `CHANGELOG.md:12-14`
+- `v1.1.0` is hardcoded in `README.md:20`, `README.md:210`, example tag `README.md:256-257`.
+- Bump = `npm install --save-dev <new url>` in each of 7 consumers, commit `package.json` + lock together. `README.md:205-213`
+- New reportable rule = minor bump; consumers must then remove now-unused disables. `CHANGELOG.md:19-21`
 - `../agent-service/scripts/check-dependencies.cjs:36-48` admits eslint-config only by lock path + release-URL regex; renaming the repo or tarball breaks it.
-- Half-succeeded `gh release create` blocks re-runs until the release is deleted. `README.md:267-270`
+- Half-succeeded `gh release create` blocks re-runs until the release is deleted. `README.md:268-271`
 - Artifact lives 1 day: after that re-run all jobs. `.github/workflows/release.yml:71`
 - A README edit can break CI (snippets are executed). `scripts/check-consumer.sh:23-31`
 - `lcars-reference-files/` (vendored in command-interface) must stay in the React snippet's `ignores`. `scripts/check-consumer.sh:127-129`, `README.md:60`
-- Lint needs tsoa output first in agent-service and fleet-service. `../agent-service/.github/workflows/container.yml:83-86`, `../fleet-service/README.md:116`
+- Lint needs tsoa output first in agent-service and fleet-service. `../agent-service/.github/workflows/container.yml:83-86`, `../fleet-service/README.md:117`

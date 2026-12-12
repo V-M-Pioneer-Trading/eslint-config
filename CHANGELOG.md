@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0
+
+- `**/.claude/worktrees/` joins `DEFAULT_IGNORES`, so `eslint .` in a checkout
+  with a live heinzelwerk task worktree no longer lints that worktree's files
+  (V-M-Pioneer-Trading/meta#120). Nothing newly reported: consumers need no
+  changes, and their own `ignores` are unaffected.
+
 ## 1.1.0
 
 - `@typescript-eslint/no-unused-vars` ignores parameters and caught errors

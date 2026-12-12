@@ -17,15 +17,15 @@ How heinzelwerk agents work in this repo. Mode rules (single repo vs workspace) 
 - **Verified against**: 4006cff 2026-10-29 (checks and every ref in this file; retro bumps it)
 - **Coding standards**: the package lints itself with its own `base` config (`eslint.config.js:5`); `npm run lint` is `eslint . --max-warnings 0` (`package.json:39`).
 - **Risk areas** (validator reviews diffs touching these on Opus). Each entry is a path/glob or a described kind of change, plus why it is risky:
-  - `index.js`, `react.js`: every consumer's lint changes on the next bump. A new reportable rule is a minor bump (`CHANGELOG.md:12-14`); a rule that starts reporting forces consumers to remove disables, because `reportUnusedDisableDirectives` is `"error"` (`index.js:102`).
+  - `index.js`, `react.js`: every consumer's lint changes on the next bump. A new reportable rule is a minor bump (`CHANGELOG.md:19-21`); a rule that starts reporting forces consumers to remove disables, because `reportUnusedDisableDirectives` is `"error"` (`index.js:103`).
   - `package.json` `version`, `exports`, `files`, `peerDependencies`: the tag must equal `version` (`.github/workflows/release.yml:38-40`); `files` and `exports` decide what consumers can import (`package.json:22-32`); peers pin eslint, typescript, typescript-eslint ranges (`package.json:47-49`).
-  - `.github/workflows/release.yml`: a `v*` tag push releases (:13-14); `contents: write` lives on the one publish job (:79); a half-succeeded `gh release create` blocks re-runs until the release is deleted (`README.md:267-270`).
+  - `.github/workflows/release.yml`: a `v*` tag push releases (:13-14); `contents: write` lives on the one publish job (:79); a half-succeeded `gh release create` blocks re-runs until the release is deleted (`README.md:268-271`).
   - `README.md` snippets: `scripts/check-consumer.sh` extracts and runs the `// eslint.config.mjs` blocks (:23-31, :58, :90); an edit can break CI. `lcars-reference-files/` must stay in the React snippet's `ignores` (`README.md:60`).
   - `scripts/check-consumer.sh`: the pre-release proof against a real consumer; installs unlocked eslint/typescript-eslint (:35-36) and needs network.
-  - Hardcoded `v1.1.0` strings in `README.md:20`, `README.md:209`, `README.md:255-256`: move with each release.
+  - Hardcoded `v1.1.0` strings in `README.md:20`, `README.md:210`, `README.md:256-257`: move with each release.
   - `.github/workflows/ci.yml`: the 5-file tarball check (:56-68) and the typescript 5.7/6.0 matrix (:47-54).
 - **Contracts** (see team-modes **Contract changes**; validator checks every diff touching these):
-  - Provided: the public API `.` -> `index.js` (`base`, `TYPESCRIPT_FILES`, `JAVASCRIPT_FILES`, `DEFAULT_IGNORES`) and "./react" -> `react.js` (`react`) (`package.json:22-26`, `index.js:88`, `react.js:20`) · consumers and pins (release URL v1.1.0 in devDependencies):
+  - Provided: the public API `.` -> `index.js` (`base`, `TYPESCRIPT_FILES`, `JAVASCRIPT_FILES`, `DEFAULT_IGNORES`) and "./react" -> `react.js` (`react`) (`package.json:22-26`, `index.js:89`, `react.js:20`) · consumers and pins (release URL v1.1.0 in devDependencies):
     - `../agent-service/package.json:34`
     - `../auth-service/package.json:32`
     - `../automation-service/package.json:31`
@@ -33,6 +33,6 @@ How heinzelwerk agents work in this repo. Mode rules (single repo vs workspace) 
     - `../st-gateway/package.json:26`
     - `../ts-introspection-client/package.json:35` (base)
     - `../command-interface/package.json:25` (react, `../command-interface/eslint.config.mjs:1`)
-  - A release needs a bump PR in every consumer: `npm install --save-dev <new release URL>`, commit `package.json` and `package-lock.json` together (`README.md:204-212`).
+  - A release needs a bump PR in every consumer: `npm install --save-dev <new release URL>`, commit `package.json` and `package-lock.json` together (`README.md:205-213`).
   - Consumed: none.
   - Not consumers: navigation-service, ai-service, spacetraders-mcp-server, meta, infrastructure; one grep per repo in `docs/agents/heinzelwerk/repo-map.md` under "Calls / called-by".

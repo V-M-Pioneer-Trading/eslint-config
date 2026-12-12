@@ -174,7 +174,7 @@ void describe("base", () => {
     assert.deepEqual(rulesIn(await linted, "scripts/legacy-require.js"), ["@typescript-eslint/no-require-imports"]);
   });
 
-  for (const ignored of ["dist/routes.ts", "build/routes.ts", "coverage/routes.ts", "src/generated/routes.ts"]) {
+  for (const ignored of ["dist/routes.ts", "build/routes.ts", "coverage/routes.ts", "src/generated/routes.ts", ".claude/worktrees/probe/src/x.ts"]) {
     void it(`never lints ${ignored}`, async () => {
       assert.equal((await linted).has(ignored), false);
       assert.equal(await eslint.isPathIgnored(path.join(BASE, ignored)), true);
