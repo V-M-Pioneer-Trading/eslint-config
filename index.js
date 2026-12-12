@@ -20,7 +20,7 @@ export const TYPESCRIPT_FILES = ["**/*.{ts,tsx,mts,cts}"];
 export const JAVASCRIPT_FILES = ["**/*.{js,jsx,mjs,cjs}"];
 
 /**
- * Never linted: build output and generated code. tsoa writes routes and the
+ * Never linted: build output, generated code and task worktrees. tsoa writes routes and the
  * spec into `src/generated/` in every repository that uses it. Anything else
  * a repository generates goes in its own `ignores` option, by exact path.
  */
@@ -29,6 +29,7 @@ export const DEFAULT_IGNORES = [
   "**/build/",
   "**/coverage/",
   "**/src/generated/",
+  "**/.claude/worktrees/",
 ];
 
 /**
