@@ -3,7 +3,7 @@ Verified against 4006cff 2026-10-29.
 
 ## Purpose
 - Shared ESLint 10 flat config for TypeScript repos, with a React variant; consumers never add or change rules. `package.json:2`, `index.js:2-5`
-- Version 1.1.0, no registry; GitHub Release tarball `v-m-pioneer-trading-eslint-config-<ver>.tgz`. `package.json:3`, `.github/workflows/release.yml:3-6`
+- Version 1.2.0, no registry; GitHub Release tarball `v-m-pioneer-trading-eslint-config-<ver>.tgz`. `package.json:3`, `.github/workflows/release.yml:3-6`
 
 ## Layout
 - `index.js`: `base({tsconfigRootDir, files?, ignores?})` and default export. `index.js:89`, `index.js:186`
@@ -57,7 +57,7 @@ Verified against 4006cff 2026-10-29.
 - Manual procedure and recovery. `README.md:254-264`, `README.md:266-271`
 
 ## Traps
-- `v1.1.0` is hardcoded in `README.md:20`, `README.md:210`, example tag `README.md:256-257`.
+- `v1.2.0` is hardcoded in `README.md:20`, `README.md:210`, example tag `README.md:256-257`.
 - Bump = `npm install --save-dev <new url>` in each of 7 consumers, commit `package.json` + lock together. `README.md:205-213`
 - New reportable rule = minor bump; consumers must then remove now-unused disables. `CHANGELOG.md:19-21`
 - `../agent-service/scripts/check-dependencies.cjs:36-48` admits eslint-config only by lock path + release-URL regex; renaming the repo or tarball breaks it.
