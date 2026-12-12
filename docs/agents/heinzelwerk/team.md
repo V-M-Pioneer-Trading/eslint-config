@@ -25,7 +25,7 @@ How heinzelwerk agents work in this repo. Mode rules (single repo vs workspace) 
   - Hardcoded `v1.1.0` strings in `README.md:20`, `README.md:210`, `README.md:256-257`: move with each release.
   - `.github/workflows/ci.yml`: the 5-file tarball check (:56-68) and the typescript 5.7/6.0 matrix (:47-54).
 - **Contracts** (see team-modes **Contract changes**; validator checks every diff touching these):
-  - Provided: the public API `.` -> `index.js` (`base`, `TYPESCRIPT_FILES`, `JAVASCRIPT_FILES`, `DEFAULT_IGNORES`) and "./react" -> `react.js` (`react`) (`package.json:22-26`, `index.js:89`, `react.js:20`) · consumers and pins (release URL v1.1.0 in devDependencies):
+  - Provided: the public API `.` -> `index.js` (`base`, `TYPESCRIPT_FILES`, `JAVASCRIPT_FILES`, `DEFAULT_IGNORES`) and "./react" -> `react.js` (`react`) (`package.json:22-26`, `index.js:89`, `react.js:20`) · consumers and pins (release URL v1.2.0 in devDependencies):
     - `../agent-service/package.json:34`
     - `../auth-service/package.json:32`
     - `../automation-service/package.json:31`
