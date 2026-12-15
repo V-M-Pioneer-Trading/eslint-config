@@ -39,7 +39,7 @@ Verified against 4006cff 2026-10-29.
 ## Build / run
 - `npm ci --ignore-scripts`, `npm run typecheck` (tsc, JSDoc-checked JS), `npm run lint` (`--max-warnings 0`), `npm test` (`node --test test/config.test.js`). `package.json:36-40`
 - Engines `^20.19.0 || ^22.13.0 || >=24`. `package.json:34`
-- Self-lint: own `base`, ignores `test/fixtures/` and the .claude/worktrees/ task-worktree folder. `eslint.config.js:5-10`
+- Self-lint: own `base`, ignores `test/fixtures/`; task worktrees fall under the shared `DEFAULT_IGNORES`. `eslint.config.js:5-10`
 - Peers: eslint ^10.12.0, typescript >=5.7.0 <6.1.0, typescript-eslint ^8.71.0. `package.json:47-49`
 - Name the consumer config `eslint.config.mjs` so it is ESM whatever the repo's `"type"`. `README.md:29-30`
 - Lockfile `package-lock.json`; line endings forced LF. `.github/workflows/ci.yml:33` runs `npm ci`; `.gitattributes:1`
