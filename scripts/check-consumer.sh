@@ -127,3 +127,24 @@ TSX
 mkdir -p lcars-reference-files/assets
 echo 'var unused = 1; eval("x");' > lcars-reference-files/assets/lcars.js
 lint_expect 0 "a clean React project passes, the vendored script unlinted"
+
+# --- the no-use check bin -----------------------------------------------------
+# Run from node_modules/.bin, never `npx <name>`: a missing link would make npx
+# fetch an unrelated registry package. Needs a git checkout, so make one.
+printf 'node_modules\n' > .gitignore
+git init -q
+bin=./node_modules/.bin/eslint-config-check-no-use
+out=$("$bin" 2>&1) || { echo "::error::the check bin failed on a clean project"; echo "$out"; exit 1; }
+[ -z "$out" ] || { echo "::error::the check bin printed on a clean project"; echo "$out"; exit 1; }
+echo "ok: the check bin is silent on a clean project"
+echo '/* eslint @eslint-community/eslint-comments/no-use: "off" -- probe */' > src/probe.ts
+set +e
+out=$("$bin" 2>&1)
+got=$?
+set -e
+rm src/probe.ts
+[ "$got" = 1 ] || { echo "::error::the check bin exited $got on a self-disabling inline config, expected 1"; exit 1; }
+echo "$out" | grep -q 'src/probe.ts:1:' && echo "$out" | grep -q 'eslint-comments/no-use' || {
+  echo "::error::the check bin did not name file:line and the rule"; echo "$out"; exit 1; }
+echo "ok: the check bin refuses a self-disabling inline config"
+

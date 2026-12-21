@@ -97,7 +97,7 @@ jobs:
 
       # The name comes from the tag, not from the build job: `publish` takes
       # nothing on trust from a job that ran npm. The tarball must hold exactly
-      # the five files, each byte-identical to the tagged commit (npm pack
+      # the six files, each byte-identical to the tagged commit (npm pack
       # copies them verbatim, package.json included). git, tar and cmp only.
       - name: Refuse a tarball that is not the tagged source, byte for byte
         run: |
@@ -108,16 +108,16 @@ jobs:
             exit 1
           fi
           expected=$(printf '%s\n' package/LICENSE package/README.md package/index.js \
-                       package/package.json package/react.js | sort)
+                       package/package.json package/react.js package/scripts/check-no-use.js | sort)
           actual=$(tar -tzf "$tarball" | sort)
           if [ "$actual" != "$expected" ]; then
-            echo "::error::$tarball does not carry exactly the five expected files"
+            echo "::error::$tarball does not carry exactly the six expected files"
             diff <(echo "$expected") <(echo "$actual") || true
             exit 1
           fi
           unpacked=$(mktemp -d)
           tar -xzf "$tarball" -C "$unpacked"
-          for file in LICENSE README.md index.js package.json react.js; do
+          for file in LICENSE README.md index.js package.json react.js scripts/check-no-use.js; do
             cmp "$unpacked/package/$file" "$file" || {
               echo "::error::package/$file in $tarball differs from $file at $GITHUB_REF_NAME"
               exit 1

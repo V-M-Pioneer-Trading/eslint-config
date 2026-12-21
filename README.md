@@ -17,7 +17,7 @@ No registry, no token, no git at install time.
 
 ```sh
 npm install --save-dev \
-  https://github.com/V-M-Pioneer-Trading/eslint-config/releases/download/v1.2.0/v-m-pioneer-trading-eslint-config-1.2.0.tgz \
+  https://github.com/V-M-Pioneer-Trading/eslint-config/releases/download/v1.3.0/v-m-pioneer-trading-eslint-config-1.3.0.tgz \
   eslint@^10.12.0 typescript-eslint@^8.71.0
 ```
 
@@ -125,7 +125,7 @@ be linted.
 | `consistent-type-imports` | typescript-eslint, `error` — a type-only import is `import type`. Added here: neither preset has it, and meta#105 counted on it | everything linted |
 | eslint-comments `recommended` | [@eslint-community/eslint-plugin-eslint-comments][comments]: `disable-enable-pair`, `no-aggregating-enable`, `no-duplicate-disable`, `no-unlimited-disable`, `no-unused-enable` | everything linted |
 | `require-description` | same plugin, `error` — every directive says why after ` -- ` | everything linted |
-| `no-use` | same plugin, `error`, allowing only `eslint-disable`, `eslint-disable-line`, `eslint-disable-next-line` and `eslint-enable`. A file-wide `/* eslint rule: "off" */`, `/* global */` or `/* eslint-env */` would reconfigure the shared rule set, so it is refused (with one gap, below) | everything linted |
+| `no-use` | same plugin, `error`, allowing only `eslint-disable`, `eslint-disable-line`, `eslint-disable-next-line` and `eslint-enable`. A file-wide `/* eslint rule: "off" */`, `/* global */` or `/* eslint-env */` would reconfigure the shared rule set, so it is refused. Lint cannot refuse a comment that switches `no-use` itself off; the check script below does | everything linted |
 | unused directives and inline configs | ESLint `linterOptions.reportUnusedDisableDirectives` and `reportUnusedInlineConfigs`, both `"error"` | everything linted |
 | CommonJS | `no-require-imports` off | `.cjs` only |
 | react-hooks `recommended` | [eslint-plugin-react-hooks][hooks] 7: `rules-of-hooks`, `exhaustive-deps`, and the React Compiler checks (`purity`, `refs`, `immutability`, `set-state-in-effect`, `set-state-in-render`, `static-components`, `use-memo`, `preserve-manual-memoization`, `globals`, `error-boundaries`, `incompatible-library`, `unsupported-syntax`, `config`, `gating`) | React variant only |
@@ -142,25 +142,37 @@ There are no baseline files.
 const first = values[0]!;
 ```
 
-**Known gap: `no-use` can switch itself off.** One inline config that names
-`no-use` too passes lint and overrides rules for the whole file:
+**`no-use` cannot enforce itself: use the check script.** One inline config
+that names `no-use` too passes lint and overrides rules for the whole file:
 
 ```ts
 /* eslint @eslint-community/eslint-comments/no-use: "off", @typescript-eslint/no-explicit-any: "off" -- reason */
 ```
 
-The comment turns `no-use` off for the file, its own report included. This is
-**visible in review but not enforced** by lint. A test pins the current
-behaviour, so a fix upstream shows up as a failing test here. A consumer that
-wants it enforced can add this step to CI after `npm run lint`:
+The comment turns `no-use` off for the file, its own report included. A test
+pins that lint is unchanged here; the package ships a script that closes the
+gap by reading the text instead. It is the `eslint-config-check-no-use` bin:
 
-```sh
-# Refuse any /* eslint ... */ inline config (only eslint-disable/-enable directives are allowed).
-if git grep -nE '^[[:space:]]*/\*[[:space:]]*eslint[[:space:]]' -- '*.ts' '*.tsx' '*.js' '*.jsx' '*.mjs' '*.cjs'; then
-  echo "::error::inline ESLint config found; use a described eslint-disable instead"
-  exit 1
-fi
+```json
+"lint": "eslint . --max-warnings 0 && eslint-config-check-no-use"
 ```
+
+- It refuses **any** mention of `eslint-comments/no-use` in a `.ts`, `.tsx`,
+  `.js`, `.jsx`, `.mjs`, `.cjs`, `.mts` or `.cts` file, a legitimate
+  `eslint-disable` of `no-use` included. That is deliberate: a mention is
+  what switches the rule off.
+- ESLint decodes string escapes in an inline config, so the script decodes
+  `\uXXXX` and `\X` before it matches: `eslint-comments\u002fno-use` is a hit too.
+- Files come from `git ls-files` (tracked, plus untracked and not ignored) in
+  the current directory, so it needs a git checkout (exit 2 otherwise).
+  Paths with a `node_modules` segment are skipped.
+- `--exclude <path>` (repeatable, relative to the current directory) skips a
+  file or a whole directory, by path segment: `--exclude test` does not skip
+  `testing.js`. There is no config file.
+- Exit 0 and no output when clean; exit 1 with `path:line: text` per hit on
+  stderr; exit 2 on a usage or environment error. stdout is always empty.
+- Without the package's bin on the path, run it as
+  `node node_modules/@v-m-pioneer-trading/eslint-config/scripts/check-no-use.js`.
 
 ## Dependencies
 
@@ -207,7 +219,7 @@ have learned about this one, which lives in **`devDependencies`**:
 One command, then commit `package.json` and `package-lock.json` together:
 
 ```sh
-npm install --save-dev https://github.com/V-M-Pioneer-Trading/eslint-config/releases/download/v1.2.0/v-m-pioneer-trading-eslint-config-1.2.0.tgz
+npm install --save-dev https://github.com/V-M-Pioneer-Trading/eslint-config/releases/download/v1.3.0/v-m-pioneer-trading-eslint-config-1.3.0.tgz
 ```
 
 Then `npm run lint` and fix what the new release reports in the same PR.
@@ -225,14 +237,14 @@ asserts which rule fires in which file, one fixture per rule set:
 `consistent-type-imports`, `array-type` and `prefer-nullish-coalescing`
 (stylistic), `no-unnecessary-condition` (in strict, not in recommended),
 `require-description` on a bare disable (and nothing on a described one),
-`no-unlimited-disable`, `no-use` on a file-wide inline config, unused
+`no-unlimited-disable`, `no-use` on a file-wide inline config, the check script (exit codes, escaped rule ids, `--exclude` by path segment, `node_modules`, outside a git repo, the `files`/`bin` fields), unused
 directives and inline configs as errors, `require()` accepted in `.cjs` and
 reported in `.js`, and in the React variant `rules-of-hooks`,
 `exhaustive-deps`, `set-state-in-effect`, `only-export-components` (and
 nothing for a constant beside a component). It also asserts the exact list of
 files linted, so each shared ignore and the `ignores` option are tested by
 absence, that a negated ignore throws, and that a clean file reports nothing.
-One test pins a known gap instead (the self-disabling inline config above).
+One test pins that lint passes the self-disabling inline config above; the check script is what refuses it.
 Any fatal message (a parse error, a file the project service refuses) fails
 whichever test is reading it.
 
@@ -240,12 +252,12 @@ CI runs the suite on TypeScript 5.9 (locked), 5.7 and 6.0, the ends of the
 `typescript` peer range.
 
 `npm run typecheck` checks the package's own JavaScript through its JSDoc, and
-`npm run lint` lints it with its own `base` config.
+`npm run lint` lints it with its own `base` config and then runs the check script on it (excluding the files that name the rule on purpose).
 
 CI additionally packs the tarball, checks it carries only `index.js`,
-`react.js`, `package.json`, `README.md` and `LICENSE`, installs it with
+`react.js`, `scripts/check-no-use.js`, `package.json`, `README.md` and `LICENSE`, installs it with
 `--ignore-scripts` into a scratch CommonJS project the way a service would,
-and runs `eslint . --max-warnings 0` there with the `eslint.config.mjs`
+and runs `eslint . --max-warnings 0` and the `eslint-config-check-no-use` bin there with the `eslint.config.mjs`
 snippets above extracted from this README: a floating promise must fail the
 base config and a conditional hook the React one, and the fixed project,
 with a component, a constant export and a vendored `lcars-reference-files/`
@@ -253,13 +265,13 @@ script, must pass.
 
 **Releasing.** Green on `main`, bump `version` in `package.json` (major for
 a new ESLint or typescript-eslint major, minor for any change that can report
-something new, patch otherwise), merge, push a matching tag (`git tag v1.2.0 && git push origin
-v1.2.0`). The release workflow refuses a tag that disagrees with
+something new, patch otherwise), merge, push a matching tag (`git tag v1.3.0 && git push origin
+v1.3.0`). The release workflow refuses a tag that disagrees with
 `package.json`, then a read-only `build` job typechecks, tests, packs, proves the tarball in a
 scratch consumer and uploads it as an artifact. A separate `publish` job,
 the only one with `contents: write`, runs no npm at all. It checks the tagged
 commit is on `main`, takes the tarball by the name the tag implies
-(`v-m-pioneer-trading-eslint-config-<version>.tgz`), requires exactly the five
+(`v-m-pioneer-trading-eslint-config-<version>.tgz`), requires exactly the six
 expected files in it, each byte-identical (`cmp`) to the tagged checkout, and
 then attaches it to a GitHub Release.
 

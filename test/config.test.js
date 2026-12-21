@@ -5,8 +5,11 @@
 // Every assertion names a rule, so a preset dropped, a rule renamed upstream
 // or an ignore lost is a red test rather than a quieter lint run.
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
-import { describe, it } from "node:test";
+import { after, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { ESLint } from "eslint";
 import { base } from "../index.js";
@@ -141,9 +144,9 @@ void describe("base", () => {
     assert.ok(rulesIn(await linted, "src/inline-config.ts").includes("@eslint-community/eslint-comments/no-use"));
   });
 
-  void it("KNOWN GAP: an inline config that turns no-use off passes", async () => {
-    // Pinned, not endorsed: see the fixture and the README. Visible in
-    // review, not enforced by lint.
+  void it("lint alone still passes an inline config that turns no-use off", async () => {
+    // Pinned, not endorsed: lint is unchanged. scripts/check-no-use.js is the
+    // enforcement (its tests are at the end of this file).
     assert.deepEqual(rulesIn(await linted, "src/self-disabling-inline-config.ts"), []);
   });
 
@@ -263,5 +266,155 @@ void describe("react", () => {
     const config = react({ tsconfigRootDir: REACT });
     const names = new Set(config.map((c) => c.name));
     for (const c of base({ tsconfigRootDir: REACT })) assert.ok(names.has(c.name), `missing ${String(c.name)}`);
+  });
+});
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const SCRIPT = path.join(ROOT, "scripts", "check-no-use.js");
+const RULE = "@eslint-community/eslint-comments/no-use";
+// What `npm run lint` passes: the files that name the rule on purpose.
+const LINT_EXCLUDES = ["index.js", "test/fixtures", "test/config.test.js", "scripts/check-no-use.js"].flatMap((p) => [
+  "--exclude",
+  p,
+]);
+
+/** The environment without git's repository overrides (set when tests run inside a hook). */
+function cleanEnv() {
+  const drop = new Set(["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"]);
+  return Object.fromEntries(Object.entries(process.env).filter(([name]) => !drop.has(name)));
+}
+
+/**
+ * Runs the check script as a child process in `cwd`.
+ *
+ * @param {string} cwd
+ * @param {string[]} [args]
+ */
+function check(cwd, args = []) {
+  const env = cleanEnv();
+  const r = spawnSync(process.execPath, [SCRIPT, ...args], {
+    cwd,
+    env,
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  return { status: r.status, stdout: r.stdout, stderr: r.stderr };
+}
+
+/**
+ * @param {string} cwd
+ * @param {string[]} args
+ */
+function git(cwd, args) {
+  const env = cleanEnv();
+  const r = spawnSync("git", args, { cwd, env, encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+}
+
+/**
+ * @param {string} dir
+ * @param {Record<string, string>} files
+ */
+function write(dir, files) {
+  for (const [name, content] of Object.entries(files)) {
+    const file = path.join(dir, name);
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, content);
+  }
+}
+
+void describe("scripts/check-no-use.js", () => {
+  /** @type {string[]} */
+  const dirs = [];
+  /** @returns {string} */
+  function tempDir() {
+    const dir = mkdtempSync(path.join(tmpdir(), "no-use-"));
+    dirs.push(dir);
+    return dir;
+  }
+  /** @returns {string} */
+  function tempRepo() {
+    const dir = tempDir();
+    git(dir, ["init", "-q"]);
+    return dir;
+  }
+  after(() => {
+    for (const dir of dirs) rmSync(dir, { recursive: true, force: true });
+  });
+
+  void it("flags a tracked file that names the rule, with file:line, and prints nothing to stdout", () => {
+    const r = check(path.join(fixtures, "base"));
+    assert.equal(r.status, 1);
+    assert.equal(r.stdout, "");
+    assert.match(r.stderr, /src[\\/]self-disabling-inline-config\.ts:1:/u);
+    assert.ok(r.stderr.includes(RULE));
+  });
+
+  void it("is silent and exits 0 in a clean project", () => {
+    assert.deepEqual(check(path.join(fixtures, "react")), { status: 0, stdout: "", stderr: "" });
+  });
+
+  void it("scans this repo: red without the lint script's excludes, green with them", () => {
+    assert.equal(check(ROOT).status, 1);
+    // Untracked files of a dev checkout are scanned too, which is why this
+    // test file carries its own excludes.
+    assert.deepEqual(check(ROOT, LINT_EXCLUDES), { status: 0, stdout: "", stderr: "" });
+  });
+
+  void it("skips node_modules and flags every spelling of the rule id, escaped ones included", () => {
+    const repo = tempRepo();
+    write(repo, {
+      ".gitignore": "node_modules\n",
+      "src/a.ts": "export const a = 1;\n",
+      "node_modules/x/b.js": `/* eslint ${RULE}: "off" */\n`,
+    });
+    assert.deepEqual(check(repo), { status: 0, stdout: "", stderr: "" });
+    write(repo, {
+      "src/c.mjs": `export {};\n/* eslint "@eslint-community/eslint-comments/no-use": "off" */\n`,
+      "src/d.mts": `/* eslint ${RULE}: "off" */\n`,
+      "src/e.cts": '/* eslint "@eslint-community/eslint-comments\\u002fno-use": "off" */\n',
+      "src/f.tsx": '/* eslint "@eslint-community/eslint-comments\\/no-use": "off" */\n',
+    });
+    const r = check(repo);
+    assert.equal(r.status, 1);
+    assert.equal(r.stdout, "");
+    for (const hit of ["src/c.mjs:2:", "src/d.mts:1:", "src/e.cts:1:", "src/f.tsx:1:"]) {
+      assert.ok(r.stderr.replaceAll("\\", "/").includes(hit), `${hit} missing from ${r.stderr}`);
+    }
+    assert.ok(r.stderr.includes("named in 4 place(s)"));
+    assert.ok(!r.stderr.includes("node_modules"));
+  });
+
+  void it("--exclude drops a whole path segment, not a string prefix", () => {
+    const repo = tempRepo();
+    write(repo, { "src/a.ts": `/* eslint ${RULE}: "off" */\n`, "testing.js": `// ${RULE}\n` });
+    assert.equal(check(repo, ["--exclude", "s"]).status, 1);
+    assert.equal(check(repo, ["--exclude", "src"]).status, 1); // testing.js is left
+    assert.equal(check(repo, ["--exclude", "test"]).status, 1);
+    assert.equal(check(repo, ["--exclude", "src", "--exclude", "testing.js"]).status, 0);
+    assert.equal(check(repo, ["--exclude", "src\\", "--exclude", "./testing.js"]).status, 0);
+  });
+
+  void it("exits 2 with nothing on stdout outside a git repository", () => {
+    const dir = tempDir();
+    write(dir, { "a.ts": `// ${RULE}\n` });
+    const r = check(dir);
+    assert.equal(r.status, 2);
+    assert.equal(r.stdout, "");
+    assert.ok(r.stderr.length > 0);
+  });
+
+  void it("exits 2 on an unknown option", () => {
+    const r = check(tempRepo(), ["--nope"]);
+    assert.equal(r.status, 2);
+    assert.equal(r.stdout, "");
+  });
+
+  void it("is shipped as a bin in the package", () => {
+    /** @type {unknown} */
+    const raw = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8"));
+    const pkg = /** @type {{ files: string[]; bin: Record<string, string> }} */ (raw);
+    assert.ok(pkg.files.includes("scripts/check-no-use.js"));
+    assert.equal(pkg.bin["eslint-config-check-no-use"], "scripts/check-no-use.js");
   });
 });

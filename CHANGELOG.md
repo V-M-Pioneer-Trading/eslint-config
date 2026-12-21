@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.0
+
+- New `eslint-config-check-no-use` bin (`scripts/check-no-use.js`): refuses any
+  mention of `eslint-comments/no-use`, escaped spellings included, in a source
+  file of a git checkout, closing the gap where an inline config that names
+  `no-use` switches it off (V-M-Pioneer-Trading/meta#141). Consumers opt in by
+  adding it to their `lint` script (README); lint output is unchanged, so
+  nothing is newly reported. The tarball now holds six files.
+
 ## 1.2.0
 
 - `**/.claude/worktrees/` joins `DEFAULT_IGNORES`, so `eslint .` in a checkout

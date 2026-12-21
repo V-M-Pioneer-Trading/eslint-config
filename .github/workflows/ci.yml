@@ -60,9 +60,9 @@ jobs:
           tar -tzf "$tarball" | sort > packed.txt
           cat packed.txt
           expected=$(printf '%s\n' package/LICENSE package/README.md package/index.js \
-                       package/package.json package/react.js | sort)
+                       package/package.json package/react.js package/scripts/check-no-use.js | sort)
           if [ "$(cat packed.txt)" != "$expected" ]; then
-            echo "::error::the tarball does not carry exactly index.js, react.js and the metadata files"
+            echo "::error::the tarball does not carry exactly index.js, react.js, scripts/check-no-use.js and the metadata files"
             diff <(echo "$expected") packed.txt || true
             exit 1
           fi

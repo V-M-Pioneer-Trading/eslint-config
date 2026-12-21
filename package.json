@@ -1,6 +1,6 @@
 {
   "name": "@v-m-pioneer-trading/eslint-config",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Shared ESLint 10 flat config for V-M-Pioneer-Trading TypeScript repositories: typescript-eslint strictTypeChecked + stylisticTypeChecked, eslint-comments, and a React variant.",
   "license": "MIT",
   "author": "Max Radomskyi",
@@ -24,9 +24,13 @@
     "./react": "./react.js",
     "./package.json": "./package.json"
   },
+  "bin": {
+    "eslint-config-check-no-use": "scripts/check-no-use.js"
+  },
   "files": [
     "index.js",
     "react.js",
+    "scripts/check-no-use.js",
     "README.md",
     "LICENSE"
   ],
@@ -36,7 +40,7 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "test": "node --test test/config.test.js",
-    "lint": "eslint . --max-warnings 0"
+    "lint": "eslint . --max-warnings 0 && node scripts/check-no-use.js --exclude index.js --exclude test/fixtures --exclude test/config.test.js --exclude scripts/check-no-use.js"
   },
   "dependencies": {
     "@eslint-community/eslint-plugin-eslint-comments": "4.8.1",

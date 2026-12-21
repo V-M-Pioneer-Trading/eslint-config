@@ -4,7 +4,7 @@ import { base } from "./index.js";
 
 export default base({
   tsconfigRootDir: import.meta.dirname,
-  files: ["index.js", "react.js", "test/*.js"],
+  files: ["index.js", "react.js", "test/*.js", "scripts/check-no-use.js"],
   // test/fixtures/ is deliberately full of violations: they are what the tests assert.
   ignores: ["test/fixtures/"],
 });

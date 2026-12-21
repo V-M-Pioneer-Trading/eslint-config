@@ -13,5 +13,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["index.js", "react.js", "test/*.js"]
+  "include": ["index.js", "react.js", "test/*.js", "scripts/check-no-use.js"]
 }
